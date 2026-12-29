@@ -1,0 +1,104 @@
+# Язык плагина (ru_RU или en_US)
+language: ru_RU
+
+# Символ валюты и форматирование
+currency:
+  symbol: "₽"
+  # Если true -> 1 000 ₽, если false -> 1000.50 ₽
+  show-decimals: false
+
+# Настройки накопительного счёта и процентов
+account:
+  # Максимальный баланс на банковском счёте
+  max-balance: 10000000.0
+  # Порог баланса, ДО которого начисляются проценты (включительно)
+  interest-max-eligible-balance: 5000000.0
+  # Процент начисления за интервал онлайна (0.5 = 0.5%)
+  interest-percent: 0.5
+  # Интервал онлайна для начисления процентов (в минутах)
+  interest-interval-minutes: 60
+  # Удалять ли файл Accounts/<UUID>.yml при обнулении счёта (если нет активного кредита)
+  delete-empty-account-files: true
+
+# Настройки табличек [Bank]
+signs:
+  # Заголовок таблички (MiniMessage)
+  header: "<dark_aqua><bold>[Bank]</bold></dark_aqua>"
+  # Время жизни интерактивного подтверждения в чате (в секундах)
+  confirm-timeout-seconds: 20
+  # Запрещать ли ломать банковскую табличку без зажатого Shift и права mcrwbank.signs.create
+  protect-signs: true
+
+# Настройки кредитования (выдача средств со счёта владельца таблички)
+credit:
+  # Базовый стартовый лимит кредита для новичка
+  base-limit: 10000.0
+  # Максимальный потолок кредитного лимита
+  max-limit: 250000.0
+  # Интеграция с MCRWStatsAPI для расчёта лимита
+  stats-bonus:
+    enabled: true
+    # Каждые N дней с первого входа дают бонус к лимиту
+    days-step: 30
+    bonus-per-days-step: 10000.0
+    # Дополнительно: каждые N наигранных часов дают бонус (0 = отключить)
+    hours-step: 10
+    bonus-per-hours-step: 1000.0
+  # Бонус к лимиту за каждый вовремя погашенный прошлый кредит
+  bonus-per-repaid-credit: 5000.0
+  # Срок кредита в реальных днях
+  term-days: 10
+  # Процент переплаты за весь срок (10.0 = 10%, то есть 1% в день)
+  total-interest-percent: 10.0
+  # Учитывать минимум 1 день процентов при досрочном погашении в первый день
+  min-one-day-interest: true
+  # Ежедневная пеня (в % от тела кредита) за каждый день просрочки после срока
+  overdue-daily-penalty-percent: 2.0
+
+# Система коллекторов при просрочке кредита
+collectors:
+  enabled: true
+  # Время на ввод /bank repay после предупреждения перед приходом отряда (в минутах)
+  warning-grace-minutes: 10
+  # Повторный приход волн, если долг не оплачен (в минутах)
+  wave-interval-minutes: 60
+  # Время жизни отряда коллекторов в мире (в минутах), чтобы не засорять чанки
+  squad-lifetime-minutes: 15
+  # Минимальная высота/безопасность спавна рядом с игроком
+  spawn-radius: 6
+  # Не спавнить коллекторов в мирах из чёрного списка (например, спавн/креатив)
+  disabled-worlds:
+    - world_lobby
+  # Волны по дням просрочки (ключ = минимальный день просрочки)
+  # Доступные плейсхолдеры в командах: %player%, %world%, %x%, %y%, %z%
+  waves:
+    1:
+      name: "1-я волна (Разбойники)"
+      commands:
+        - "nmobs spawn pillager_elite %player% normal"
+        - "nmobs spawn pillager_elite %player% normal"
+    2:
+      name: "2-я волна (Поборники)"
+      commands:
+        - "nmobs spawn vindicator_elite %player% normal"
+        - "nmobs spawn vindicator_elite %player% normal"
+    3:
+      name: "3-я волна (Штурмовой отряд)"
+      commands:
+        - "nmobs spawn pillager_elite %player% normal"
+        - "nmobs spawn pillager_elite %player% normal"
+        - "nmobs spawn vindicator_elite %player% normal"
+        - "nmobs spawn vindicator_elite %player% normal"
+    4:
+      name: "4-я волна (Полный рейд)"
+      commands:
+        - "nmobs spawn evoker_elite %player% normal"
+        - "nmobs spawn ravager_elite %player% normal"
+        - "nmobs spawn witch_elite %player% normal"
+        - "nmobs spawn vindicator_elite %player% normal"
+        - "nmobs spawn pillager_elite %player% normal"
+  # Финишная стадия: арест (отключено до разработки плагина тюрьмы)
+  arrest:
+    enabled: false
+    overdue-day: 7
+    command: "jail %player% 60m Неуплата банковского кредита"
