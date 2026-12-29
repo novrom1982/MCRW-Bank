@@ -102,3 +102,74 @@ public class CreditManager {
         }
     }
 
+    public void repayCredit(Player borrower, Double requestedAmount) {
+        BankAccount borrowerAcc = plugin.getAccountStorage().getAccount(borrower.getUniqueId());
+        CreditInfo credit = borrowerAcc.getActiveCredit();
+        if (credit == null) {
+            plugin.getLangManager().send(borrower, "credit.no-active-credit");
+            return;
+        }
+
+        double remainingDue = getRemainingDue(credit);
+        double cash = plugin.getEconomy().getBalance(borrower);
+        if (cash <= 0.0001) {
+            plugin.getLangManager().send(borrower, "account.not-enough-cash", Map.of(
+                    "%cash%", plugin.getLangManager().formatMoney(cash)
+            ));
+            return;
+        }
+
+        double payAmount = (requestedAmount == null)
+                ? Math.min(cash, remainingDue)
+                : Math.min(requestedAmount, remainingDue);
+
+        if (payAmount <= 0.0001) {
+            plugin.getLangManager().send(borrower, "general.invalid-amount");
+            return;
+        }
+        if (cash < payAmount) {
+            plugin.getLangManager().send(borrower, "account.not-enough-cash", Map.of(
+                    "%cash%", plugin.getLangManager().formatMoney(cash)
+            ));
+            return;
+        }
+
+        plugin.getEconomy().withdrawPlayer(borrower, payAmount);
+        credit.addPaidAmount(payAmount);
+
+        BankAccount lenderAcc = plugin.getAccountStorage().getAccount(credit.getLenderUuid());
+        double maxBalance = plugin.getConfig().getDouble("account.max-balance", 10000000.0);
+        lenderAcc.setBalance(Math.min(maxBalance, lenderAcc.getBalance() + payAmount));
+        plugin.getAccountStorage().saveAccount(lenderAcc);
+
+        Player onlineLender = Bukkit.getPlayer(credit.getLenderUuid());
+        if (onlineLender != null && onlineLender.isOnline()) {
+            plugin.getLangManager().send(onlineLender, "credit.lender-notify-repaid", Map.of(
+                    "%borrower%", borrower.getName(),
+                    "%amount%", plugin.getLangManager().formatMoney(payAmount)
+            ));
+        }
+
+        double newRemaining = getRemainingDue(credit);
+        if (newRemaining <= 0.01) {
+            double totalPaid = credit.getPaidAmount();
+            if (!credit.isOverdue(System.currentTimeMillis())) {
+                borrowerAcc.incrementRepaidCreditsCount();
+            }
+            borrowerAcc.setActiveCredit(null);
+            plugin.getAccountStorage().saveAccount(borrowerAcc);
+            plugin.getCollectorManager().clearDebtorState(borrower.getUniqueId());
+
+            plugin.getLangManager().send(borrower, "credit.repay-full", Map.of(
+                    "%total_paid%", plugin.getLangManager().formatMoney(totalPaid)
+            ));
+        } else {
+            plugin.getAccountStorage().saveAccount(borrowerAcc);
+            plugin.getLangManager().send(borrower, "credit.repay-partial", Map.of(
+                    "%paid_now%", plugin.getLangManager().formatMoney(payAmount),
+                    "%remaining%", plugin.getLangManager().formatMoney(newRemaining)
+            ));
+        }
+    }
+}
+
