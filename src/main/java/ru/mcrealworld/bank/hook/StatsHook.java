@@ -8,7 +8,7 @@ import java.util.UUID;
 
 public class StatsHook {
     private final MCRWBankPlugin plugin;
-    private Method getDaysMethod;
+    private Method getUniqueActiveDaysMethod;
     private Method getPlayTimeMethod;
     private boolean available;
 
@@ -23,8 +23,13 @@ public class StatsHook {
             return;
         }
         try {
-            Class<?> apiClass = Class.forName("ru.mcrealworld.stats.api.MCRWStatsAPI");
-            getDaysMethod = apiClass.getMethod("getDaysSinceFirstJoin", UUID.class);
+            Class<?> apiClass;
+            try {
+                apiClass = Class.forName("ru.mcrealworld.stats.service.MCRWStatsAPI");
+            } catch (ClassNotFoundException e) {
+                apiClass = Class.forName("ru.mcrealworld.stats.api.MCRWStatsAPI");
+            }
+            getUniqueActiveDaysMethod = apiClass.getMethod("getUniqueActiveDays", UUID.class);
             getPlayTimeMethod = apiClass.getMethod("getTotalPlayTimeSeconds", UUID.class);
             available = true;
             plugin.getLogger().info("Hooked into MCRW-Stats API for credit limit calculation.");
@@ -43,8 +48,8 @@ public class StatsHook {
             int daysStep = plugin.getConfig().getInt("credit.stats-bonus.days-step", 30);
             double daysBonus = plugin.getConfig().getDouble("credit.stats-bonus.bonus-per-days-step", 10000.0);
             if (daysStep > 0 && daysBonus > 0) {
-                long days = ((Number) getDaysMethod.invoke(null, uuid)).longValue();
-                bonus += (days / daysStep) * daysBonus;
+                int activeDays = ((Number) getUniqueActiveDaysMethod.invoke(null, uuid)).intValue();
+                bonus += (activeDays / daysStep) * daysBonus;
             }
 
             int hoursStep = plugin.getConfig().getInt("credit.stats-bonus.hours-step", 10);
