@@ -15,7 +15,7 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.SignChangeEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
-import org.bukkit.event.player.PlayerSignOpenEvent;
+import io.papermc.paper.event.player.PlayerOpenSignEvent;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import ru.mcrealworld.bank.MCRWBankPlugin;
@@ -111,7 +111,7 @@ public class BankSignListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onSignOpen(PlayerSignOpenEvent event) {
+    public void onSignOpen(PlayerOpenSignEvent event) {
         if (isBankSign(event.getSign())) {
             event.setCancelled(true);
         }
@@ -170,7 +170,7 @@ public class BankSignListener implements Listener {
             return;
         }
 
-        boolean freeForAll = (type == SignType.INFO || type == SignType.CREDIT
+        boolean freeForAll = (type == SignType.BALANCE || type == SignType.INFO || type == SignType.CREDIT
                 || type == SignType.CLIMIT || type == SignType.CREDITINFO);
         if (!freeForAll && !player.hasPermission("mcrwbank.signs.use")) {
             plugin.getLangManager().send(player, "general.no-sign-permission");
