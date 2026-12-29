@@ -4,7 +4,9 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import ru.mcrealworld.bank.MCRWBankPlugin;
 import ru.mcrealworld.bank.model.BankAccount;
+import ru.mcrealworld.bank.model.CityBank;
 import ru.mcrealworld.bank.model.CreditInfo;
+import ru.mcrealworld.bank.model.CreditProfile;
 import ru.mcrealworld.bank.model.PendingAction;
 
 import java.text.SimpleDateFormat;
@@ -23,8 +25,8 @@ public class CreditManager {
         double base = plugin.getConfig().getDouble("credit.base-limit", 10000.0);
         double max = plugin.getConfig().getDouble("credit.max-limit", 250000.0);
         double statsBonus = plugin.getStatsHook().calculateStatsBonus(uuid);
-        BankAccount account = plugin.getAccountStorage().getAccount(uuid);
-        double historyBonus = account.getRepaidCreditsCount()
+        CreditProfile profile = plugin.getBankStorage().getCreditProfile(uuid);
+        double historyBonus = profile.getRepaidCreditsCount()
                 * plugin.getConfig().getDouble("credit.bonus-per-repaid-credit", 5000.0);
         return Math.min(max, base + statsBonus + historyBonus);
     }
@@ -36,12 +38,20 @@ public class CreditManager {
     }
 
     public void executeConfirmedCredit(Player borrower, PendingAction action) {
-        BankAccount borrowerAcc = plugin.getAccountStorage().getAccount(borrower.getUniqueId());
-        if (borrowerAcc.hasActiveCredit()) {
-            double due = getRemainingDue(borrowerAcc.getActiveCredit());
+        CreditProfile profile = plugin.getBankStorage().getCreditProfile(borrower.getUniqueId());
+        if (profile.hasActiveCredit()) {
+            CreditInfo existing = profile.getActiveCredit();
+            double due = getRemainingDue(existing);
             plugin.getLangManager().send(borrower, "credit.already-active", Map.of(
+                    "%bank%", existing.getBankName(),
                     "%total_due%", plugin.getLangManager().formatMoney(due)
             ));
+            return;
+        }
+
+        CityBank bank = plugin.getBankStorage().getBank(action.getBankName());
+        if (bank == null) {
+            plugin.getLangManager().send(borrower, "signs.broken-sign-data");
             return;
         }
 
@@ -55,17 +65,18 @@ public class CreditManager {
             return;
         }
 
-        BankAccount lenderAcc = plugin.getAccountStorage().getAccount(action.getLenderUuid());
+        BankAccount lenderAcc = plugin.getBankStorage().getAccount(bank.getName(), bank.getOwnerUuid());
         if (lenderAcc.getBalance() < amount) {
             plugin.getLangManager().send(borrower, "credit.lender-no-funds", Map.of(
-                    "%lender%", action.getLenderName(),
+                    "%bank%", bank.getName(),
+                    "%lender%", bank.getOwnerName(),
                     "%amount%", plugin.getLangManager().formatMoney(amount)
             ));
             return;
         }
 
         lenderAcc.setBalance(lenderAcc.getBalance() - amount);
-        plugin.getAccountStorage().saveAccount(lenderAcc);
+        plugin.getBankStorage().saveAccount(lenderAcc);
 
         plugin.getEconomy().depositPlayer(borrower, amount);
 
@@ -74,37 +85,39 @@ public class CreditManager {
         long now = System.currentTimeMillis();
 
         CreditInfo credit = new CreditInfo(
-                action.getLenderUuid(),
-                action.getLenderName(),
+                bank.getName(),
+                bank.getOwnerUuid(),
+                bank.getOwnerName(),
                 amount,
                 now,
                 termDays,
                 interestPercent,
                 0.0
         );
-        borrowerAcc.setActiveCredit(credit);
-        plugin.getAccountStorage().saveAccount(borrowerAcc);
+        profile.setActiveCredit(credit);
+        plugin.getBankStorage().saveCreditProfile(profile);
 
         long dueMillis = now + (termDays * 86_400_000L);
         String dueDate = new SimpleDateFormat("dd.MM.yyyy HH:mm").format(new Date(dueMillis));
 
         plugin.getLangManager().send(borrower, "credit.taken-success", Map.of(
+                "%bank%", bank.getName(),
                 "%principal%", plugin.getLangManager().formatMoney(amount),
                 "%due_date%", dueDate
         ));
 
-        Player onlineLender = Bukkit.getPlayer(action.getLenderUuid());
+        Player onlineLender = Bukkit.getPlayer(bank.getOwnerUuid());
         if (onlineLender != null && onlineLender.isOnline()) {
             plugin.getLangManager().send(onlineLender, "credit.lender-notify-issued", Map.of(
+                    "%bank%", bank.getName(),
                     "%borrower%", borrower.getName(),
                     "%principal%", plugin.getLangManager().formatMoney(amount)
             ));
         }
     }
-
     public void repayCredit(Player borrower, Double requestedAmount) {
-        BankAccount borrowerAcc = plugin.getAccountStorage().getAccount(borrower.getUniqueId());
-        CreditInfo credit = borrowerAcc.getActiveCredit();
+        CreditProfile profile = plugin.getBankStorage().getCreditProfile(borrower.getUniqueId());
+        CreditInfo credit = profile.getActiveCredit();
         if (credit == null) {
             plugin.getLangManager().send(borrower, "credit.no-active-credit");
             return;
@@ -137,14 +150,15 @@ public class CreditManager {
         plugin.getEconomy().withdrawPlayer(borrower, payAmount);
         credit.addPaidAmount(payAmount);
 
-        BankAccount lenderAcc = plugin.getAccountStorage().getAccount(credit.getLenderUuid());
+        BankAccount lenderAcc = plugin.getBankStorage().getAccount(credit.getBankName(), credit.getLenderUuid());
         double maxBalance = plugin.getConfig().getDouble("account.max-balance", 10000000.0);
         lenderAcc.setBalance(Math.min(maxBalance, lenderAcc.getBalance() + payAmount));
-        plugin.getAccountStorage().saveAccount(lenderAcc);
+        plugin.getBankStorage().saveAccount(lenderAcc);
 
         Player onlineLender = Bukkit.getPlayer(credit.getLenderUuid());
         if (onlineLender != null && onlineLender.isOnline()) {
             plugin.getLangManager().send(onlineLender, "credit.lender-notify-repaid", Map.of(
+                    "%bank%", credit.getBankName(),
                     "%borrower%", borrower.getName(),
                     "%amount%", plugin.getLangManager().formatMoney(payAmount)
             ));
@@ -154,22 +168,23 @@ public class CreditManager {
         if (newRemaining <= 0.01) {
             double totalPaid = credit.getPaidAmount();
             if (!credit.isOverdue(System.currentTimeMillis())) {
-                borrowerAcc.incrementRepaidCreditsCount();
+                profile.incrementRepaidCreditsCount();
             }
-            borrowerAcc.setActiveCredit(null);
-            plugin.getAccountStorage().saveAccount(borrowerAcc);
+            profile.setActiveCredit(null);
+            plugin.getBankStorage().saveCreditProfile(profile);
             plugin.getCollectorManager().clearDebtorState(borrower.getUniqueId());
 
             plugin.getLangManager().send(borrower, "credit.repay-full", Map.of(
+                    "%bank%", credit.getBankName(),
                     "%total_paid%", plugin.getLangManager().formatMoney(totalPaid)
             ));
         } else {
-            plugin.getAccountStorage().saveAccount(borrowerAcc);
+            plugin.getBankStorage().saveCreditProfile(profile);
             plugin.getLangManager().send(borrower, "credit.repay-partial", Map.of(
+                    "%bank%", credit.getBankName(),
                     "%paid_now%", plugin.getLangManager().formatMoney(payAmount),
                     "%remaining%", plugin.getLangManager().formatMoney(newRemaining)
             ));
         }
     }
 }
-

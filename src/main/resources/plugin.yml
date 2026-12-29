@@ -9,15 +9,15 @@ softdepend: [MCRW-Stats, MCRW-NetheriteMobs, PlaceholderAPI, WorldGuard]
 
 commands:
   bank:
-    description: Основная команда банка MC Real World
-    usage: /bank <balance|deposit|withdraw|repay|info|set|forgive|collectors|import|reload>
+    description: Основная команда банковской системы MC Real World
+    usage: /bank <create|clients|balance|deposit|withdraw|repay|info|creditinfo|set|forgive|collectors|migrate|reload>
     aliases: [mcrwbank]
 
 permissions:
   mcrwbank.signs.use:
-    description: Доступ к банковским табличкам (Баланс, Внести, Снять, Дефолт)
-  mcrwbank.signs.create:
-    description: Создание и удаление банковских табличек [Bank]
+    description: Доступ к банковским табличкам (Внести, Снять, Дефолт)
+  mcrwbank.bank.create:
+    description: Создание своего городского банка, установка табличек и просмотр списка клиентов
   mcrwbank.commands.remote:
     description: Удалённое пополнение и снятие средств командами /bank deposit и /bank withdraw
   mcrwbank.admin:

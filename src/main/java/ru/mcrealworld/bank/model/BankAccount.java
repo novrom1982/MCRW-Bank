@@ -3,28 +3,21 @@ package ru.mcrealworld.bank.model;
 import java.util.UUID;
 
 public class BankAccount {
+    private final String bankName;
     private final UUID uuid;
     private double balance;
-    private int repaidCreditsCount;
-    private CreditInfo activeCredit;
 
-    public BankAccount(UUID uuid) {
+    public BankAccount(String bankName, UUID uuid) {
+        this.bankName = bankName;
         this.uuid = uuid;
     }
 
+    public String getBankName() { return bankName; }
     public UUID getUuid() { return uuid; }
     public double getBalance() { return balance; }
     public void setBalance(double balance) { this.balance = Math.max(0.0, balance); }
 
-    public int getRepaidCreditsCount() { return repaidCreditsCount; }
-    public void setRepaidCreditsCount(int repaidCreditsCount) { this.repaidCreditsCount = Math.max(0, repaidCreditsCount); }
-    public void incrementRepaidCreditsCount() { this.repaidCreditsCount++; }
-
-    public CreditInfo getActiveCredit() { return activeCredit; }
-    public void setActiveCredit(CreditInfo activeCredit) { this.activeCredit = activeCredit; }
-    public boolean hasActiveCredit() { return activeCredit != null; }
-
     public boolean isEmpty() {
-        return balance <= 0.0001 && activeCredit == null && repaidCreditsCount == 0;
+        return balance <= 0.0001;
     }
 }

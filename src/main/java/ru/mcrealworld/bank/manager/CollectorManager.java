@@ -6,8 +6,8 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
 import ru.mcrealworld.bank.MCRWBankPlugin;
-import ru.mcrealworld.bank.model.BankAccount;
 import ru.mcrealworld.bank.model.CreditInfo;
+import ru.mcrealworld.bank.model.CreditProfile;
 
 import java.util.List;
 import java.util.Map;
@@ -30,9 +30,7 @@ public class CollectorManager {
 
     public void start() {
         stop();
-        if (!plugin.getConfig().getBoolean("collectors.enabled", true)) {
-            return;
-        }
+        if (!plugin.getConfig().getBoolean("collectors.enabled", true)) return;
         ticker = new BukkitRunnable() {
             @Override
             public void run() {
@@ -60,20 +58,17 @@ public class CollectorManager {
         List<String> disabledWorlds = plugin.getConfig().getStringList("collectors.disabled-worlds");
 
         for (Player player : Bukkit.getOnlinePlayers()) {
-            if (disabledWorlds.contains(player.getWorld().getName())) {
-                continue;
-            }
-            BankAccount account = plugin.getAccountStorage().getAccount(player.getUniqueId());
-            CreditInfo credit = account.getActiveCredit();
+            if (disabledWorlds.contains(player.getWorld().getName())) continue;
+
+            CreditProfile profile = plugin.getBankStorage().getCreditProfile(player.getUniqueId());
+            CreditInfo credit = profile.getActiveCredit();
             if (credit == null || !credit.isOverdue(now)) {
                 states.remove(player.getUniqueId());
                 continue;
             }
 
             int overdueDays = credit.getOverdueDays(now);
-            if (tryArrestIfEligible(player, overdueDays)) {
-                continue;
-            }
+            if (tryArrestIfEligible(player, overdueDays)) continue;
 
             DebtorWaveState state = states.computeIfAbsent(player.getUniqueId(), k -> new DebtorWaveState());
             if (state.warnedAtMillis == 0L) {
@@ -93,12 +88,14 @@ public class CollectorManager {
             }
         }
     }
+
     private void sendWarning(Player player, CreditInfo credit, int overdueDays) {
         double due = plugin.getCreditManager().getRemainingDue(credit);
         String waveName = resolveWaveName(overdueDays);
         long graceMinutes = plugin.getConfig().getLong("collectors.warning-grace-minutes", 10L);
 
         plugin.getLangManager().send(player, "collectors.warning", Map.of(
+                "%bank%", credit.getBankName(),
                 "%overdue_days%", String.valueOf(overdueDays),
                 "%total_due%", plugin.getLangManager().formatMoney(due),
                 "%minutes%", String.valueOf(graceMinutes),
@@ -131,13 +128,10 @@ public class CollectorManager {
     }
 
     private boolean tryArrestIfEligible(Player player, int overdueDays) {
-        if (!plugin.getConfig().getBoolean("collectors.arrest.enabled", false)) {
-            return false;
-        }
+        if (!plugin.getConfig().getBoolean("collectors.arrest.enabled", false)) return false;
         int arrestDay = plugin.getConfig().getInt("collectors.arrest.overdue-day", 7);
-        if (overdueDays < arrestDay) {
-            return false;
-        }
+        if (overdueDays < arrestDay) return false;
+
         String cmd = plugin.getConfig().getString("collectors.arrest.command", "")
                 .replace("%player%", player.getName());
         if (!cmd.isBlank()) {
@@ -168,9 +162,6 @@ public class CollectorManager {
             } catch (NumberFormatException ignored) {
             }
         }
-        if (bestKey == -1) {
-            return waves.getConfigurationSection("1");
-        }
-        return waves.getConfigurationSection(String.valueOf(bestKey));
+        return (bestKey == -1) ? waves.getConfigurationSection("1") : waves.getConfigurationSection(String.valueOf(bestKey));
     }
 }

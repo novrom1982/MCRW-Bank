@@ -1,11 +1,13 @@
 package ru.mcrealworld.bank.listener;
 
+import io.papermc.paper.event.player.PlayerOpenSignEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Tag;
 import org.bukkit.block.Block;
 import org.bukkit.block.Sign;
+import org.bukkit.block.sign.Side;
 import org.bukkit.block.sign.SignSide;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -15,39 +17,36 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.SignChangeEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
-import io.papermc.paper.event.player.PlayerOpenSignEvent;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import ru.mcrealworld.bank.MCRWBankPlugin;
 import ru.mcrealworld.bank.model.BankAccount;
-import ru.mcrealworld.bank.model.CreditInfo;
+import ru.mcrealworld.bank.model.CityBank;
+import ru.mcrealworld.bank.model.CreditProfile;
 import ru.mcrealworld.bank.model.PendingAction;
 import ru.mcrealworld.bank.model.SignType;
 
 import java.util.Map;
-import java.util.UUID;
 
 public class BankSignListener implements Listener {
     private final MCRWBankPlugin plugin;
     private final PlainTextComponentSerializer plain = PlainTextComponentSerializer.plainText();
     private final NamespacedKey keyType;
     private final NamespacedKey keyAmount;
-    private final NamespacedKey keyOwnerUuid;
-    private final NamespacedKey keyOwnerName;
+    private final NamespacedKey keyBankName;
 
     public BankSignListener(MCRWBankPlugin plugin) {
         this.plugin = plugin;
         this.keyType = new NamespacedKey(plugin, "sign_type");
         this.keyAmount = new NamespacedKey(plugin, "sign_amount");
-        this.keyOwnerUuid = new NamespacedKey(plugin, "owner_uuid");
-        this.keyOwnerName = new NamespacedKey(plugin, "owner_name");
+        this.keyBankName = new NamespacedKey(plugin, "bank_name");
     }
 
     private boolean isBankSign(Sign sign) {
         if (sign.getPersistentDataContainer().has(keyType, PersistentDataType.STRING)) {
             return true;
         }
-        String line0 = plain.serialize(sign.getSide(org.bukkit.block.sign.Side.FRONT).line(0)).trim();
+        String line0 = plain.serialize(sign.getSide(Side.FRONT).line(0)).trim();
         return line0.equalsIgnoreCase("[Bank]");
     }
 
@@ -59,8 +58,15 @@ public class BankSignListener implements Listener {
         }
 
         Player player = event.getPlayer();
-        if (!player.hasPermission("mcrwbank.signs.create")) {
+        if (!player.hasPermission("mcrwbank.bank.create")) {
             plugin.getLangManager().send(player, "general.no-permission");
+            event.setCancelled(true);
+            return;
+        }
+
+        CityBank ownerBank = plugin.getBankStorage().getBankByOwner(player.getUniqueId());
+        if (ownerBank == null) {
+            plugin.getLangManager().send(player, "banks.must-create-first");
             event.setCancelled(true);
             return;
         }
@@ -93,21 +99,22 @@ public class BankSignListener implements Listener {
             PersistentDataContainer pdc = sign.getPersistentDataContainer();
             pdc.set(keyType, PersistentDataType.STRING, type.getKey());
             pdc.set(keyAmount, PersistentDataType.DOUBLE, amount);
-            pdc.set(keyOwnerUuid, PersistentDataType.STRING, player.getUniqueId().toString());
-            pdc.set(keyOwnerName, PersistentDataType.STRING, player.getName());
+            pdc.set(keyBankName, PersistentDataType.STRING, ownerBank.getName());
             sign.update(true, false);
         }
 
+        String bankLineFmt = plugin.getConfig().getString("signs.bank-line-format", "<gray>%bank%</gray>");
         event.line(0, plugin.getLangManager().getComponent("sign-display.header", null));
         event.line(1, plugin.getLangManager().getComponent("sign-display." + type.getKey(), null));
-        if (type.requiresAmount()) {
-            event.line(2, Component.text(plugin.getLangManager().formatMoney(amount)));
-        } else {
-            event.line(2, Component.empty());
-        }
-        event.line(3, Component.empty());
+        event.line(2, type.requiresAmount()
+                ? Component.text(plugin.getLangManager().formatMoney(amount))
+                : Component.empty());
+        event.line(3, plugin.getLangManager().parse(bankLineFmt, Map.of("%bank%", ownerBank.getName())));
 
-        plugin.getLangManager().send(player, "signs.created", Map.of("%type%", type.getKey()));
+        plugin.getLangManager().send(player, "signs.created", Map.of(
+                "%type%", type.getKey(),
+                "%bank%", ownerBank.getName()
+        ));
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -125,7 +132,7 @@ public class BankSignListener implements Listener {
 
         Player player = event.getPlayer();
         if (plugin.getConfig().getBoolean("signs.protect-signs", true)) {
-            if (!player.hasPermission("mcrwbank.signs.create") || !player.isSneaking()) {
+            if (!player.hasPermission("mcrwbank.bank.create") || !player.isSneaking()) {
                 event.setCancelled(true);
                 plugin.getLangManager().send(player, "signs.break-hint");
                 return;
@@ -147,14 +154,13 @@ public class BankSignListener implements Listener {
         PersistentDataContainer pdc = sign.getPersistentDataContainer();
         String rawType = pdc.get(keyType, PersistentDataType.STRING);
         double amount = pdc.getOrDefault(keyAmount, PersistentDataType.DOUBLE, 0.0);
-        String ownerUuidStr = pdc.get(keyOwnerUuid, PersistentDataType.STRING);
-        String ownerName = pdc.getOrDefault(keyOwnerName, PersistentDataType.STRING, "Банк");
+        String bankName = pdc.get(keyBankName, PersistentDataType.STRING);
 
         SignType type;
         if (rawType != null) {
             type = SignType.fromInput(rawType);
         } else {
-            SignSide front = sign.getSide(org.bukkit.block.sign.Side.FRONT);
+            SignSide front = sign.getSide(Side.FRONT);
             type = SignType.fromInput(plain.serialize(front.line(1)));
             if (type != null && type.requiresAmount()) {
                 String digits = plain.serialize(front.line(2)).replaceAll("[^0-9.]", "");
@@ -177,61 +183,78 @@ public class BankSignListener implements Listener {
             return;
         }
 
+        if (type == SignType.INFO) {
+            plugin.getLangManager().send(player, "info-message");
+            return;
+        }
+        if (type == SignType.CREDITINFO) {
+            plugin.getLangManager().send(player, "credit-info-message");
+            return;
+        }
+        if (type == SignType.CLIMIT) {
+            plugin.sendCreditLimitInfo(player);
+            return;
+        }
+
+        CityBank bank = resolveBank(bankName);
+        if (bank == null) {
+            plugin.getLangManager().send(player, "signs.broken-sign-data");
+            return;
+        }
+
         switch (type) {
-            case INFO -> plugin.getLangManager().send(player, "info-message");
-            case CREDITINFO -> plugin.getLangManager().send(player, "credit-info-message");
-            case BALANCE -> plugin.sendBalanceOverview(player);
-            case DEPOSIT -> plugin.depositToBank(player, amount);
-            case WITHDRAW -> plugin.withdrawFromBank(player, amount);
-            case CLIMIT -> plugin.sendCreditLimitInfo(player);
-            case DEFAULT -> handleDefaultPrompt(player);
-            case CREDIT -> handleCreditPrompt(player, amount, ownerUuidStr, ownerName);
+            case BALANCE -> plugin.sendSingleBankBalance(player, bank);
+            case DEPOSIT -> plugin.depositToBank(player, bank, amount);
+            case WITHDRAW -> plugin.withdrawFromBank(player, bank, amount);
+            case DEFAULT -> handleDefaultPrompt(player, bank);
+            case CREDIT -> handleCreditPrompt(player, bank, amount);
+            default -> {
+            }
         }
     }
 
-    private void handleDefaultPrompt(Player player) {
-        BankAccount acc = plugin.getAccountStorage().getAccount(player.getUniqueId());
-        if (acc.hasActiveCredit()) {
+    private CityBank resolveBank(String bankName) {
+        if (bankName == null || bankName.isBlank()) {
+            return null;
+        }
+        return plugin.getBankStorage().getBank(bankName);
+    }
+
+    private void handleDefaultPrompt(Player player, CityBank bank) {
+        CreditProfile profile = plugin.getBankStorage().getCreditProfile(player.getUniqueId());
+        if (profile.hasActiveCredit()) {
             plugin.getLangManager().send(player, "default-reset.blocked-active-credit");
             return;
         }
+        BankAccount acc = plugin.getBankStorage().getAccount(bank.getName(), player.getUniqueId());
         if (acc.getBalance() <= 0.0001) {
-            plugin.getLangManager().send(player, "default-reset.already-empty");
+            plugin.getLangManager().send(player, "default-reset.already-empty", Map.of("%bank%", bank.getName()));
             return;
         }
         int timeout = plugin.getConfig().getInt("signs.confirm-timeout-seconds", 20);
         String token = plugin.createPendingAction(
-                player.getUniqueId(), PendingAction.ActionType.DEFAULT_RESET, acc.getBalance(), null, null, timeout
+                player.getUniqueId(), PendingAction.ActionType.DEFAULT_RESET,
+                bank.getName(), acc.getBalance(), null, null, timeout
         );
         plugin.getLangManager().send(player, "default-reset.confirm-prompt", Map.of(
+                "%bank%", bank.getName(),
                 "%balance%", plugin.getLangManager().formatMoney(acc.getBalance()),
                 "%seconds%", String.valueOf(timeout),
                 "%token%", token
         ));
     }
 
-    private void handleCreditPrompt(Player player, double amount, String ownerUuidStr, String ownerName) {
-        if (ownerUuidStr == null) {
-            plugin.getLangManager().send(player, "signs.broken-sign-data");
-            return;
-        }
-        UUID lenderUuid;
-        try {
-            lenderUuid = UUID.fromString(ownerUuidStr);
-        } catch (IllegalArgumentException e) {
-            plugin.getLangManager().send(player, "signs.broken-sign-data");
-            return;
-        }
-
-        if (lenderUuid.equals(player.getUniqueId())) {
+    private void handleCreditPrompt(Player player, CityBank bank, double amount) {
+        if (bank.getOwnerUuid().equals(player.getUniqueId())) {
             plugin.getLangManager().send(player, "credit.cannot-borrow-from-self");
             return;
         }
 
-        BankAccount borrowerAcc = plugin.getAccountStorage().getAccount(player.getUniqueId());
-        if (borrowerAcc.hasActiveCredit()) {
-            double due = plugin.getCreditManager().getRemainingDue(borrowerAcc.getActiveCredit());
+        CreditProfile profile = plugin.getBankStorage().getCreditProfile(player.getUniqueId());
+        if (profile.hasActiveCredit()) {
+            double due = plugin.getCreditManager().getRemainingDue(profile.getActiveCredit());
             plugin.getLangManager().send(player, "credit.already-active", Map.of(
+                    "%bank%", profile.getActiveCredit().getBankName(),
                     "%total_due%", plugin.getLangManager().formatMoney(due)
             ));
             return;
@@ -246,10 +269,11 @@ public class BankSignListener implements Listener {
             return;
         }
 
-        BankAccount lenderAcc = plugin.getAccountStorage().getAccount(lenderUuid);
+        BankAccount lenderAcc = plugin.getBankStorage().getAccount(bank.getName(), bank.getOwnerUuid());
         if (lenderAcc.getBalance() < amount) {
             plugin.getLangManager().send(player, "credit.lender-no-funds", Map.of(
-                    "%lender%", ownerName,
+                    "%bank%", bank.getName(),
+                    "%lender%", bank.getOwnerName(),
                     "%amount%", plugin.getLangManager().formatMoney(amount)
             ));
             return;
@@ -261,11 +285,13 @@ public class BankSignListener implements Listener {
         int timeout = plugin.getConfig().getInt("signs.confirm-timeout-seconds", 20);
 
         String token = plugin.createPendingAction(
-                player.getUniqueId(), PendingAction.ActionType.CREDIT_TAKE, amount, lenderUuid, ownerName, timeout
+                player.getUniqueId(), PendingAction.ActionType.CREDIT_TAKE,
+                bank.getName(), amount, bank.getOwnerUuid(), bank.getOwnerName(), timeout
         );
 
         plugin.getLangManager().send(player, "credit.confirm-prompt", Map.of(
-                "%lender%", ownerName,
+                "%bank%", bank.getName(),
+                "%lender%", bank.getOwnerName(),
                 "%principal%", plugin.getLangManager().formatMoney(amount),
                 "%days%", String.valueOf(termDays),
                 "%percent%", String.valueOf((int) pct),

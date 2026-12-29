@@ -6,7 +6,11 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import ru.mcrealworld.bank.MCRWBankPlugin;
 import ru.mcrealworld.bank.model.BankAccount;
+import ru.mcrealworld.bank.model.CityBank;
 import ru.mcrealworld.bank.model.CreditInfo;
+import ru.mcrealworld.bank.model.CreditProfile;
+
+import java.util.Locale;
 
 public class BankPlaceholderExpansion extends PlaceholderExpansion {
     private final MCRWBankPlugin plugin;
@@ -40,21 +44,35 @@ public class BankPlaceholderExpansion extends PlaceholderExpansion {
     @Override
     public @Nullable String onRequest(OfflinePlayer player, @NotNull String params) {
         if (player == null) return "";
-        BankAccount account = plugin.getAccountStorage().getAccount(player.getUniqueId());
+        String lower = params.toLowerCase(Locale.ROOT);
 
-        return switch (params.toLowerCase()) {
-            case "balance" -> plugin.getLangManager().formatMoney(account.getBalance());
-            case "balance_raw" -> String.format("%.2f", account.getBalance());
-            case "credit_limit" -> plugin.getLangManager().formatMoney(plugin.getCreditManager().calculateCreditLimit(player.getUniqueId()));
+        if (lower.startsWith("balance_bank_")) {
+            String bankName = params.substring("balance_bank_".length());
+            BankAccount acc = plugin.getBankStorage().getAccount(bankName, player.getUniqueId());
+            return plugin.getLangManager().formatMoney(acc.getBalance());
+        }
+
+        double totalBalance = 0.0;
+        for (CityBank bank : plugin.getBankStorage().getAllBanks()) {
+            totalBalance += plugin.getBankStorage().getAccount(bank.getName(), player.getUniqueId()).getBalance();
+        }
+
+        CreditProfile profile = plugin.getBankStorage().getCreditProfile(player.getUniqueId());
+
+        return switch (lower) {
+            case "balance" -> plugin.getLangManager().formatMoney(totalBalance);
+            case "balance_raw" -> String.format("%.2f", totalBalance);
+            case "credit_limit" -> plugin.getLangManager().formatMoney(
+                    plugin.getCreditManager().calculateCreditLimit(player.getUniqueId())
+            );
             case "credit_due" -> {
-                CreditInfo credit = account.getActiveCredit();
+                CreditInfo credit = profile.getActiveCredit();
                 if (credit == null) yield plugin.getLangManager().formatMoney(0.0);
-                double due = plugin.getCreditManager().getRemainingDue(credit);
-                yield plugin.getLangManager().formatMoney(due);
+                yield plugin.getLangManager().formatMoney(plugin.getCreditManager().getRemainingDue(credit));
             }
-            case "has_credit" -> account.hasActiveCredit() ? "yes" : "no";
+            case "credit_bank" -> profile.hasActiveCredit() ? profile.getActiveCredit().getBankName() : "";
+            case "has_credit" -> profile.hasActiveCredit() ? "yes" : "no";
             default -> null;
         };
     }
 }
-

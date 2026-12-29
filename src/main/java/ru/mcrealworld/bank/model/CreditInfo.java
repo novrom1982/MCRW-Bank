@@ -3,6 +3,7 @@ package ru.mcrealworld.bank.model;
 import java.util.UUID;
 
 public class CreditInfo {
+    private final String bankName;
     private final UUID lenderUuid;
     private final String lenderName;
     private final double principal;
@@ -11,8 +12,9 @@ public class CreditInfo {
     private final double totalInterestPercent;
     private double paidAmount;
 
-    public CreditInfo(UUID lenderUuid, String lenderName, double principal,
+    public CreditInfo(String bankName, UUID lenderUuid, String lenderName, double principal,
                       long issuedAtMillis, int termDays, double totalInterestPercent, double paidAmount) {
+        this.bankName = bankName;
         this.lenderUuid = lenderUuid;
         this.lenderName = lenderName;
         this.principal = principal;
@@ -22,6 +24,7 @@ public class CreditInfo {
         this.paidAmount = paidAmount;
     }
 
+    public String getBankName() { return bankName; }
     public UUID getLenderUuid() { return lenderUuid; }
     public String getLenderName() { return lenderName; }
     public double getPrincipal() { return principal; }

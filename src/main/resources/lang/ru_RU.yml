@@ -1,6 +1,5 @@
 prefix: "<dark_gray>[<dark_aqua><bold>Банк</bold></dark_aqua>]</dark_gray> "
 
-# Отображение строк на физических табличках [Bank]
 sign-display:
   header: "<dark_aqua><bold>[Bank]</bold></dark_aqua>"
   balance: "<black>Баланс</black>"
@@ -12,127 +11,140 @@ sign-display:
   creditinfo: "<red>КредитИнфо</red>"
   default: "<dark_gray>Дефолт</dark_gray>"
 
-# Общие сообщения и ошибки
 general:
   no-permission: "<red>У вас недостаточно прав для этого действия.</red>"
   no-sign-permission: "<red>Услугами банка могут пользоваться игроки начиная с группы <gold>Житель</gold>.</red>"
   player-only: "<red>Эта команда доступна только игрокам.</red>"
-  player-not-found: "<red>Игрок <yellow>%player%</yellow> не найден или не имеет банковского счёта.</red>"
+  player-not-found: "<red>Игрок <yellow>%player%</yellow> не найден.</red>"
   invalid-amount: "<red>Укажите корректную положительную сумму.</red>"
   reloaded: "<green>Конфигурация и языковые файлы MCRW-Bank перезагружены.</green>"
   confirm-expired: "<red>Время ожидания подтверждения истекло или запрос недействителен.</red>"
   action-cancelled: "<yellow>Операция отменена.</yellow>"
 
-# Работа с табличками
+banks:
+  must-create-first: "<red>Сначала создайте свой банк командой <yellow>/bank create <Название></yellow>, а затем ставьте таблички!</red>"
+  already-owns-bank: "<red>Вы уже владеете банком <yellow>%bank%</yellow> (достигнут лимит банков на одного владельца).</red>"
+  already-exists: "<red>Банк с названием <yellow>%bank%</yellow> уже существует!</red>"
+  invalid-name: "<red>Недопустимое название банка! Используйте от <yellow>%min%</yellow> до <yellow>%max%</yellow> символов (латиница, цифры, _ или -).</red>"
+  not-found: "<red>Банк <yellow>%bank%</yellow> не найден.</red>"
+  no-banks-yet: "<yellow>На сервере пока не зарегистрировано ни одного банка.</yellow>"
+  created: "<green><bold>Поздравляем!</bold> Ваш банк <aqua>%bank%</aqua> успешно создан! Теперь при установке табличек <white>[Bank]</white> его название будет автоматически добавляться на 4-ю строку.</green>"
+  no-clients: "<yellow>В банке <aqua>%bank%</aqua> пока нет клиентов с активными вкладами.</yellow>"
+  clients-header:
+    - "<dark_aqua><bold>=== Клиенты банка %bank% (стр. %page%/%max_page%) ===</bold></dark_aqua>"
+    - "<gray>• Всего вкладчиков: <white>%count%</white> | Общий капитал вкладов: <green>%total_deposits%</green></gray>"
+    - "<gray>• Ваш резерв для выдачи кредитов: <aqua>%owner_reserve%</aqua></gray>"
+  clients-entry: "<gray>%index%. <yellow>%player%</yellow> — <green>%balance%</green></gray>"
+  clients-footer: "<gray>Страницы:</gray> %prev_btn%  %next_btn%"
+  btn-prev: "<click:run_command:'/bank clients %bank% %prev_page%'><hover:show_text:'<green>Предыдущая страница</green>'><aqua>[◀ Назад]</aqua></hover></click>"
+  btn-next: "<click:run_command:'/bank clients %bank% %next_page%'><hover:show_text:'<green>Следующая страница</green>'><aqua>[Вперёд ▶]</aqua></hover></click>"
+
 signs:
-  created: "<green>Банковская табличка <aqua>%type%</aqua> успешно создана!</green>"
+  created: "<green>Банковская табличка <aqua>%type%</aqua> для банка <yellow>%bank%</yellow> успешно создана!</green>"
   removed: "<yellow>Банковская табличка удалена.</yellow>"
-  break-hint: "<red>Чтобы сломать банковскую табличку, зажмите <yellow>Shift</yellow> (требуется право <white>mcrwbank.signs.create</white>).</red>"
+  break-hint: "<red>Чтобы сломать банковскую табличку, зажмите <yellow>Shift</yellow> (требуется право <white>mcrwbank.bank.create</white>).</red>"
   invalid-type: "<red>Неизвестный тип таблички. Доступно: <yellow>balance, deposit, withdraw, info, credit, climit, creditinfo, default</yellow>.</red>"
   missing-amount: "<red>Для этого типа таблички укажите сумму на 3-й строке!</red>"
-  broken-sign-data: "<red>Ошибка данных таблички. Обратитесь к администрации.</red>"
+  broken-sign-data: "<red>Ошибка данных таблички или банк не найден. Обратитесь к администрации.</red>"
 
-# Операции со счётом
 account:
   balance:
-    - "<dark_aqua><bold>=== Состояние банковского счёта ===</bold></dark_aqua>"
-    - "<gray>• На счету в банке: <green>%balance%</green> <dark_gray>(лимит: %max_balance%)</dark_gray></gray>"
+    - "<dark_aqua><bold>=== Счёт в банке %bank% ===</bold></dark_aqua>"
+    - "<gray>• На счету в этом банке: <green>%balance%</green> <dark_gray>(лимит: %max_balance%)</dark_gray></gray>"
     - "<gray>• Наличные на руках: <yellow>%cash%</yellow></gray>"
     - "<gray>• Начисление процентов: %interest_status%</gray>"
-  interest-active: "<green>активно (+%percent%% каждый час онлайна)</green>"
-  interest-paused: "<gold>приостановлено (баланс выше %threshold%)</gold>"
-  deposit-success: "<green>Вы внесли на счёт <yellow>%amount%</yellow>. Текущий баланс: <aqua>%balance%</aqua>.</green>"
-  withdraw-success: "<green>Вы сняли со счёта <yellow>%amount%</yellow>. Текущий баланс: <aqua>%balance%</aqua>.</green>"
+  overview-header: "<dark_aqua><bold>=== Ваши счета в банках MC Real World ===</bold></dark_aqua>"
+  overview-empty: "<gray>• У вас пока нет открытых вкладов ни в одном банке. Наличные: <yellow>%cash%</yellow>.</gray>"
+  overview-entry: "<gray>• Банк <aqua>%bank%</aqua>: <green>%balance%</green> (%interest_status%)</gray>"
+  interest-active: "<green>активно (+%percent%% в час)</green>"
+  interest-paused: "<gold>на паузе (выше %threshold%)</gold>"
+  deposit-success: "<green>Вы внесли <yellow>%amount%</yellow> в банк <aqua>%bank%</aqua>. Баланс в этом банке: <white>%balance%</white>.</green>"
+  withdraw-success: "<green>Вы сняли <yellow>%amount%</yellow> из банка <aqua>%bank%</aqua>. Остаток в этом банке: <white>%balance%</white>.</green>"
   not-enough-cash: "<red>Недостаточно наличных денег на руках! У вас: <yellow>%cash%</yellow>.</red>"
-  not-enough-bank: "<red>Недостаточно средств на банковском счёте! У вас: <yellow>%balance%</yellow>.</red>"
-  max-balance-reached: "<red>Достигнут максимальный лимит банковского счёта (<yellow>%max_balance%</yellow>).</red>"
-  interest-received: "<aqua>Вам начислены проценты по вкладу: <green>+%amount%</green>. Баланс: <yellow>%balance%</yellow>.</aqua>"
-
-# Обнуление счёта (табличка Дефолт)
+  not-enough-bank: "<red>Недостаточно средств на счету в банке <aqua>%bank%</aqua>! У вас: <yellow>%balance%</yellow>.</red>"
+  max-balance-reached: "<red>Достигнут максимальный лимит счёта в банке <aqua>%bank%</aqua> (<yellow>%max_balance%</yellow>).</red>"
+  interest-received: "<aqua>Начислены проценты по вкладу в банке <yellow>%bank%</yellow>: <green>+%amount%</green>. Баланс: <white>%balance%</white>.</aqua>"
 default-reset:
-  already-empty: "<yellow>Ваш банковский счёт уже пуст (<white>0</white>).</yellow>"
+  already-empty: "<yellow>Ваш счёт в банке <aqua>%bank%</aqua> уже пуст (<white>0</white>).</yellow>"
   blocked-active-credit: "<red>Нельзя обнулить счёт при наличии непогашенного кредита! Сначала закройте долг (<yellow>/bank repay</yellow>).</red>"
   confirm-prompt:
-    - "<dark_red><bold>⚠ ВНИМАНИЕ! ОБНУЛЕНИЕ БАНКОВСКОГО СЧЁТА ⚠</bold></dark_red>"
-    - "<gray>Вы собираетесь безвозвратно обнулить ваш баланс: <red>%balance%</red>.</gray>"
+    - "<dark_red><bold>⚠ ВНИМАНИЕ! ОБНУЛЕНИЕ СЧЁТА В БАНКЕ %bank% ⚠</bold></dark_red>"
+    - "<gray>Вы собираетесь безвозвратно обнулить ваш баланс в банке <aqua>%bank%</aqua>: <red>%balance%</red>.</gray>"
     - "<gray>Подтвердите действие в течение <yellow>%seconds% сек.</yellow>:</gray>"
     - "  <click:run_command:'/bank confirm %token%'><hover:show_text:'<red>Нажмите, чтобы навсегда обнулить счёт</red>'><dark_red><bold>[✔ Да, обнулить счёт]</bold></dark_red></hover></click>   <click:run_command:'/bank cancel %token%'><hover:show_text:'<green>Отменить операцию</green>'><green><bold>[✖ Отмена]</bold></green></hover></click>"
-  success: "<green>Ваш банковский счёт успешно обнулён (<white>0</white>).</green>"
+  success: "<green>Ваш счёт в банке <aqua>%bank%</aqua> успешно обнулён (<white>0</white>).</green>"
 
-# Памятка таблички Информация (info)
 info-message:
-  - "<dark_aqua><bold>=== Информация о Банке MC Real World ===</bold></dark_aqua>"
-  - "<aqua>Пользоваться услугами Банка могут игроки начиная с группы <gold>Житель</gold>.</aqua>"
-  - "<aqua>Проценты по вкладам начисляются, когда вы находитесь онлайн: ставка <green>0.5%</green> от суммы на счёте каждые <yellow>60 минут</yellow> игры.</aqua>"
-  - "<gray>• Проценты начисляются на остаток до <yellow>5 000 000 ₽</yellow> (максимальный лимит счёта — <yellow>10 000 000 ₽</yellow>).</gray>"
-  - "<gray>• Внести или снять средства можно по табличкам в банках городов, а для старших групп — командами <white>/bank deposit</white> и <white>/bank withdraw</white>.</gray>"
+  - "<dark_aqua><bold>=== Информация о Банках MC Real World ===</bold></dark_aqua>"
+  - "<aqua>Пользоваться услугами Банков могут игроки начиная с группы <gold>Житель</gold>.</aqua>"
+  - "<aqua>Проценты по вкладам начисляются, когда вы онлайн: ставка <green>0.5%</green> от суммы вклада каждые <yellow>60 минут</yellow> игры.</aqua>"
+  - "<gray>• Проценты начисляются на остаток до <yellow>5 000 000 ₽</yellow> в каждом банке (лимит одного счёта — <yellow>10 000 000 ₽</yellow>).</gray>"
+  - "<gray>• Внести или снять средства можно по табличкам в банках городов, а для старших групп — командами <white>/bank deposit <банк> <сумма></white> и <white>/bank withdraw <банк> <сумма></white>.</gray>"
 
-# Памятка таблички КредитИнфо (creditinfo)
 credit-info-message:
   - "<gold><bold>=== Условия кредитования MC Real World ===</bold></gold>"
   - "<yellow>• Кредит доступен всем игрокам, включая новичков (базовый лимит <green>10 000 ₽</green> для покупки группы <gold>Житель</gold>).</yellow>"
   - "<yellow>• Срок кредита: <white>10 реальных дней</white> под <white>10%</white> (<white>1%</white> в день). При досрочном возврате (<white>/bank repay</white>) проценты считаются только за прошедшие дни!</yellow>"
-  - "<gray>• Кредитный лимит растёт за стаж на сервере, наигранное время и вовремя закрытые кредиты (проверить: табличка <light_purple>Кредитный лимит</light_purple>).</gray>"
+  - "<gray>• Кредитная история единая на весь сервер: нельзя взять второй кредит в другом банке, пока не погашен текущий.</gray>"
   - "<red><bold>⚠ Внимание! Последствия просрочки:</bold></red>"
-  - "<red>• После 10-го дня начисляется ежедневная пеня, а по вашу душу начинают приходить <dark_red>вооружённые коллекторы</dark_red> (разбойники, поборники и рейдовые отряды каждый час до полной оплаты долга)!</red>"
+  - "<red>• После 10-го дня начисляется ежедневная пеня, а за должником выходят <dark_red>вооружённые коллекторы</dark_red> каждый час до полной оплаты долга!</red>"
 
-# Кредиты и лимиты
 credit:
   limit-info:
     - "<dark_purple><bold>=== Ваш кредитный лимит ===</bold></dark_purple>"
     - "<gray>• Доступный лимит кредита: <green>%limit%</green></gray>"
     - "<gray>• База: <white>%base%</white> | Стаж и онлайн: <aqua>+%stats_bonus%</aqua> | Кредитная история: <gold>+%history_bonus%</gold></gray>"
     - "<gray>• Условия: срок <yellow>%days% дн.</yellow>, ставка <yellow>%percent%%</yellow> (<white>1% в день</white>).</gray>"
-  already-active: "<red>У вас уже есть непогашенный кредит на сумму <yellow>%total_due%</yellow>! Погасите его командой <white>/bank repay</white>.</red>"
+  already-active: "<red>У вас уже есть непогашенный кредит в банке <aqua>%bank%</aqua> на сумму <yellow>%total_due%</yellow>! Погасите его командой <white>/bank repay</white>.</red>"
   exceeds-limit: "<red>Сумма кредита (<yellow>%amount%</yellow>) превышает ваш доступный лимит (<green>%limit%</green>).</red>"
-  lender-no-funds: "<red>В кассе владельца этого банка (<yellow>%lender%</yellow>) сейчас недостаточно средств для выдачи кредита на <yellow>%amount%</yellow>.</red>"
-  cannot-borrow-from-self: "<red>Вы не можете взять кредит по собственной кредитной табличке.</red>"
+  lender-no-funds: "<red>В кассе владельца банка <aqua>%bank%</aqua> (<yellow>%lender%</yellow>) сейчас недостаточно средств для выдачи кредита на <yellow>%amount%</yellow>.</red>"
+  cannot-borrow-from-self: "<red>Вы не можете взять кредит в собственном банке.</red>"
   confirm-prompt:
-    - "<gold><bold>=== Оформление кредита ===</bold></gold>"
-    - "<gray>• Кредитор (банк): <aqua>%lender%</aqua></gray>"
+    - "<gold><bold>=== Оформление кредита в банке %bank% ===</bold></gold>"
+    - "<gray>• Банк-кредитор: <aqua>%bank%</aqua> <dark_gray>(владелец: %lender%)</dark_gray></gray>"
     - "<gray>• Сумма на руки: <green>%principal%</green></gray>"
     - "<gray>• К возврату через <white>%days% дн.</white> (+%percent%%): <yellow>%max_return%</yellow> <dark_gray>(при досрочном возврате — меньше)</dark_gray></gray>"
     - "<gray>Подтвердите получение кредита в течение <yellow>%seconds% сек.</yellow>:</gray>"
     - "  <click:run_command:'/bank confirm %token%'><hover:show_text:'<green>Нажмите, чтобы получить деньги</green>'><green><bold>[✔ Взять кредит]</bold></green></hover></click>   <click:run_command:'/bank cancel %token%'><hover:show_text:'<red>Отказаться от кредита</red>'><red><bold>[✖ Отмена]</bold></red></hover></click>"
-  taken-success: "<green>Кредит на <yellow>%principal%</yellow> успешно оформлен! Погасить: <white>/bank repay</white>. Срок возврата: <aqua>%due_date%</aqua>.</green>"
-  lender-notify-issued: "<aqua>По вашей кредитной табличке игрок <yellow>%borrower%</yellow> оформил кредит на <green>%principal%</green> (списано с вашего банковского счёта).</aqua>"
+  taken-success: "<green>Кредит на <yellow>%principal%</yellow> в банке <aqua>%bank%</aqua> оформлен! Погасить: <white>/bank repay</white>. Срок: <aqua>%due_date%</aqua>.</green>"
+  lender-notify-issued: "<aqua>В вашем банке <yellow>%bank%</yellow> игрок <yellow>%borrower%</yellow> оформил кредит на <green>%principal%</green> (списано с вашего счёта в банке).</aqua>"
   no-active-credit: "<yellow>У вас нет активных кредитов.</yellow>"
   status:
-    - "<gold><bold>=== Текущий кредит ===</bold></gold>"
-    - "<gray>• Кредитор: <aqua>%lender%</aqua> | Взято: <white>%principal%</white></gray>"
+    - "<gold><bold>=== Текущий кредит (Банк %bank%) ===</bold></gold>"
+    - "<gray>• Банк: <aqua>%bank%</aqua> | Взято: <white>%principal%</white></gray>"
     - "<gray>• Прошло дней: <yellow>%days_elapsed%</yellow> из <white>%term_days%</white> | Статус: %overdue_status%</gray>"
     - "<gray>• К оплате на сегодня: <green>%total_due%</green> <dark_gray>(оплачено: %paid%)</dark_gray></gray>"
     - "<gray>• Команда погашения: <white>/bank repay [сумма]</white></gray>"
   status-ok: "<green>в графике</green>"
   status-overdue: "<dark_red><bold>ПРОСРОЧКА (%overdue_days% дн.)</bold></dark_red>"
-  repay-partial: "<green>Вы внесли <yellow>%paid_now%</yellow> в счёт кредита. Остаток долга на сегодня: <gold>%remaining%</gold>.</green>"
-  repay-full: "<green><bold>Поздравляем!</bold> Кредит полностью погашен (выплачено <yellow>%total_paid%</yellow>). Ваша кредитная история улучшена!</green>"
-  lender-notify-repaid: "<aqua>Заёмщик <yellow>%borrower%</yellow> внёс <green>%amount%</green> по кредиту — средства зачислены на ваш банковский счёт!</aqua>"
+  repay-partial: "<green>Вы внесли <yellow>%paid_now%</yellow> в счёт кредита банка <aqua>%bank%</aqua>. Остаток долга: <gold>%remaining%</gold>.</green>"
+  repay-full: "<green><bold>Поздравляем!</bold> Кредит перед банком <aqua>%bank%</aqua> полностью погашен (выплачено <yellow>%total_paid%</yellow>)!</green>"
+  lender-notify-repaid: "<aqua>Заёмщик <yellow>%borrower%</yellow> внёс <green>%amount%</green> по кредиту в банке <yellow>%bank%</yellow> — средства зачислены на ваш счёт!</aqua>"
 
-# Коллекторы
 collectors:
   warning:
     - "<dark_red><bold>⚠ ПРЕДУПРЕЖДЕНИЕ СЛУЖБЫ ВЗЫСКАНИЯ ⚠</bold></dark_red>"
-    - "<red>Ваш кредит просрочен на <yellow>%overdue_days% дн.</yellow>! Текущий долг: <gold>%total_due%</gold>.</red>"
+    - "<red>Ваш кредит в банке <aqua>%bank%</aqua> просрочен на <yellow>%overdue_days% дн.</yellow>! Текущий долг: <gold>%total_due%</gold>.</red>"
     - "<red>У вас есть <yellow><bold>%minutes% минут</bold></yellow>, чтобы оплатить долг командой <white>/bank repay</white>, иначе к вам прибудет отряд коллекторов (<gold>%wave_name%</gold>)!</red>"
   wave-spawned: "<dark_red><bold>⚔ Коллекторы прибыли!</bold> <red>Отряд (<yellow>%wave_name%</yellow>) вышел за должником <white>%player%</white>! Оплатите кредит: <yellow>/bank repay</yellow>.</red>"
   arrest-triggered: "<dark_red><bold>⚖ Должник %player% задержан за злостную неуплату кредита!</bold></dark_red>"
 
-# Админ-команды
 admin:
   usage:
-    - "<dark_aqua><bold>=== Команды MCRW-Bank ===</bold></dark_aqua>"
-    - "<gray>• <white>/bank balance</white> — баланс счёта и статус кредита</gray>"
-    - "<gray>• <white>/bank info</white> | <white>/bank creditinfo</white> — правила банка и кредитов</gray>"
-    - "<gray>• <white>/bank repay [сумма]</white> — погасить кредит (полностью или частично)</gray>"
-    - "<gray>• <white>/bank deposit <сумма|all></white> — внести средства <dark_gray>(mcrwbank.commands.remote)</dark_gray></gray>"
-    - "<gray>• <white>/bank withdraw <сумма|all></white> — снять средства <dark_gray>(mcrwbank.commands.remote)</dark_gray></gray>"
-    - "<gray>• <white>/bank set <игрок> <сумма></white> — установить баланс игрока</gray>"
+    - "<dark_aqua><bold>=== Команды MCRW-Bank v1.1 ===</bold></dark_aqua>"
+    - "<gray>• <white>/bank create <Название></white> — создать свой банк <dark_gray>(mcrwbank.bank.create)</dark_gray></gray>"
+    - "<gray>• <white>/bank clients [страница]</white> — список вкладчиков вашего банка</gray>"
+    - "<gray>• <white>/bank balance</white> — баланс во всех банках и статус кредита</gray>"
+    - "<gray>• <white>/bank info</white> | <white>/bank creditinfo</white> — правила банков и кредитов</gray>"
+    - "<gray>• <white>/bank repay [сумма]</white> — погасить кредит</gray>"
+    - "<gray>• <white>/bank deposit <банк> <сумма|all></white> — внести средства <dark_gray>(mcrwbank.commands.remote)</dark_gray></gray>"
+    - "<gray>• <white>/bank withdraw <банк> <сумма|all></white> — снять средства <dark_gray>(mcrwbank.commands.remote)</dark_gray></gray>"
+    - "<gray>• <white>/bank set <банк> <игрок> <сумма></white> — установить баланс в банке</gray>"
     - "<gray>• <white>/bank forgive <игрок></white> — списать кредит игрока</gray>"
-    - "<gray>• <white>/bank collectors <игрок></white> — принудительно вызвать волну коллекторов</gray>"
-    - "<gray>• <white>/bank import</white> — импорт счетов из папки AccountsOld</gray>"
+    - "<gray>• <white>/bank collectors <игрок></white> — вызвать волну коллекторов</gray>"
+    - "<gray>• <white>/bank migrate <банк></white> — перенести старые счета из Accounts/ в банк</gray>"
     - "<gray>• <white>/bank reload</white> — перезагрузить плагин</gray>"
-  set-balance: "<green>Баланс игрока <yellow>%player%</yellow> установлен на <aqua>%balance%</aqua>.</green>"
+  set-balance: "<green>Баланс игрока <yellow>%player%</yellow> в банке <aqua>%bank%</aqua> установлен на <white>%balance%</white>.</green>"
   forgive-success: "<green>Кредит игрока <yellow>%player%</yellow> принудительно списан.</green>"
   collectors-forced: "<yellow>Волна коллекторов принудительно запущена для должника <white>%player%</white>.</yellow>"
-  import-result: "<green>Импорт из AccountsOld завершён: перенесено счетов — <yellow>%imported%</yellow>, пропущено пустышек (0) — <white>%skipped%</white>, уже существовало — <gray>%existing%</gray>.</green>"
+  migrate-result: "<green>Миграция счетов в банк <aqua>%bank%</aqua> завершена: перенесено — <yellow>%imported%</yellow>, пропущено пустышек — <white>%skipped%</white>, уже существовало — <gray>%existing%</gray>.</green>"
