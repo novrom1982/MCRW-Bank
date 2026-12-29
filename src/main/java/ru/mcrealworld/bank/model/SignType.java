@@ -7,7 +7,7 @@ public enum SignType {
     DEPOSIT("deposit", true),
     WITHDRAW("withdraw", true),
     INFO("info", false),
-    CREDIT("credit", true),
+    CREDIT("credit", false),
     CLIMIT("climit", false),
     CREDITINFO("creditinfo", false),
     DEFAULT("default", false);

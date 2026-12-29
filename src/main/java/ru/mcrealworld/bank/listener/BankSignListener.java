@@ -25,10 +25,13 @@ import ru.mcrealworld.bank.model.CityBank;
 import ru.mcrealworld.bank.model.CreditProfile;
 import ru.mcrealworld.bank.model.PendingAction;
 import ru.mcrealworld.bank.model.SignType;
+import ru.mcrealworld.bank.util.CreditDialogHelper;
 
 import java.util.Map;
 
 public class BankSignListener implements Listener {
+    private static final double MIN_RESERVE_FOR_CREDIT_SIGN = 1_000_000.0;
+
     private final MCRWBankPlugin plugin;
     private final PlainTextComponentSerializer plain = PlainTextComponentSerializer.plainText();
     private final NamespacedKey keyType;
@@ -79,26 +82,45 @@ public class BankSignListener implements Listener {
             return;
         }
 
+        if (type == SignType.CREDIT) {
+            BankAccount ownerAcc = plugin.getBankStorage().getAccount(ownerBank.getName(), player.getUniqueId());
+            if (ownerAcc.getBalance() < MIN_RESERVE_FOR_CREDIT_SIGN) {
+                plugin.getLangManager().send(player, "signs.credit-min-reserve", Map.of(
+                        "%bank%", ownerBank.getName(),
+                        "%required%", plugin.getLangManager().formatMoney(MIN_RESERVE_FOR_CREDIT_SIGN),
+                        "%current%", plugin.getLangManager().formatMoney(ownerAcc.getBalance())
+                ));
+                event.setCancelled(true);
+                return;
+            }
+        }
+
+        String rawLine2 = plain.serialize(event.line(2)).trim().replace(" ", "").replace(",", ".");
         double amount = 0.0;
-        if (type.requiresAmount()) {
-            String rawLine2 = plain.serialize(event.line(2)).trim().replace(" ", "").replace(",", ".");
+        if (!rawLine2.isEmpty()) {
             try {
                 amount = Double.parseDouble(rawLine2);
             } catch (NumberFormatException e) {
                 amount = -1.0;
             }
-            if (amount <= 0.0) {
-                plugin.getLangManager().send(player, "signs.missing-amount");
-                event.setCancelled(true);
-                return;
-            }
+        }
+
+        if (type.requiresAmount() && amount <= 0.0) {
+            plugin.getLangManager().send(player, "signs.missing-amount");
+            event.setCancelled(true);
+            return;
+        }
+        if (type == SignType.CREDIT && !rawLine2.isEmpty() && amount <= 0.0) {
+            plugin.getLangManager().send(player, "general.invalid-amount");
+            event.setCancelled(true);
+            return;
         }
 
         Block block = event.getBlock();
         if (block.getState() instanceof Sign sign) {
             PersistentDataContainer pdc = sign.getPersistentDataContainer();
             pdc.set(keyType, PersistentDataType.STRING, type.getKey());
-            pdc.set(keyAmount, PersistentDataType.DOUBLE, amount);
+            pdc.set(keyAmount, PersistentDataType.DOUBLE, Math.max(0.0, amount));
             pdc.set(keyBankName, PersistentDataType.STRING, ownerBank.getName());
             sign.update(true, false);
         }
@@ -106,9 +128,14 @@ public class BankSignListener implements Listener {
         String bankLineFmt = plugin.getConfig().getString("signs.bank-line-format", "<gray>%bank%</gray>");
         event.line(0, plugin.getLangManager().getComponent("sign-display.header", null));
         event.line(1, plugin.getLangManager().getComponent("sign-display." + type.getKey(), null));
-        event.line(2, type.requiresAmount()
-                ? Component.text(plugin.getLangManager().formatMoney(amount))
-                : Component.empty());
+
+        if (amount > 0.0 && (type.requiresAmount() || type == SignType.CREDIT)) {
+            event.line(2, Component.text(plugin.getLangManager().formatMoney(amount)));
+        } else if (type == SignType.CREDIT) {
+            event.line(2, plugin.getLangManager().getComponent("sign-display.credit-any-amount", null));
+        } else {
+            event.line(2, Component.empty());
+        }
         event.line(3, plugin.getLangManager().parse(bankLineFmt, Map.of("%bank%", ownerBank.getName())));
 
         plugin.getLangManager().send(player, "signs.created", Map.of(
@@ -116,7 +143,6 @@ public class BankSignListener implements Listener {
                 "%bank%", ownerBank.getName()
         ));
     }
-
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onSignOpen(PlayerOpenSignEvent event) {
         if (isBankSign(event.getSign())) {
@@ -162,7 +188,7 @@ public class BankSignListener implements Listener {
         } else {
             SignSide front = sign.getSide(Side.FRONT);
             type = SignType.fromInput(plain.serialize(front.line(1)));
-            if (type != null && type.requiresAmount()) {
+            if (type != null && (type.requiresAmount() || type == SignType.CREDIT)) {
                 String digits = plain.serialize(front.line(2)).replaceAll("[^0-9.]", "");
                 try {
                     amount = Double.parseDouble(digits);
@@ -261,6 +287,11 @@ public class BankSignListener implements Listener {
         }
 
         double limit = plugin.getCreditManager().calculateCreditLimit(player.getUniqueId());
+        if (amount <= 0.0001) {
+            CreditDialogHelper.openCreditAmountDialog(plugin, player, bank, limit);
+            return;
+        }
+
         if (amount > limit + 0.0001) {
             plugin.getLangManager().send(player, "credit.exceeds-limit", Map.of(
                     "%amount%", plugin.getLangManager().formatMoney(amount),
@@ -301,4 +332,3 @@ public class BankSignListener implements Listener {
         ));
     }
 }
-

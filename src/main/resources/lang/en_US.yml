@@ -10,6 +10,7 @@ sign-display:
   climit: "<dark_purple>Credit Limit</dark_purple>"
   creditinfo: "<red>CreditInfo</red>"
   default: "<dark_gray>Default</dark_gray>"
+  credit-any-amount: "<dark_gray>Any Amount</dark_gray>"
 
 general:
   no-permission: "<red>You do not have permission to do this.</red>"
@@ -46,6 +47,7 @@ signs:
   invalid-type: "<red>Unknown sign type. Available: <yellow>balance, deposit, withdraw, info, credit, climit, creditinfo, default</yellow>.</red>"
   missing-amount: "<red>Please specify an amount on line 3 for this sign type!</red>"
   broken-sign-data: "<red>Corrupted sign data or bank not found. Please contact an administrator.</red>"
+  credit-min-reserve: "<red>You need at least <yellow>%required%</yellow> in your bank <aqua>%bank%</aqua> account to place a credit sign (current: <white>%current%</white>).</red>"
 
 account:
   balance:
@@ -88,6 +90,13 @@ credit-info-message:
   - "<gray>• Your credit history is shared across all banks: you cannot take a second loan until the active one is repaid.</gray>"
   - "<red><bold>⚠ Warning! Overdue consequences:</bold></red>"
   - "<red>• After day 10, daily penalties apply and <dark_red>armed debt collectors</dark_red> will hunt you down every hour until paid!</red>"
+
+credit-dialog:
+  title: "<gold><bold>Apply for Credit — %bank%</bold></gold>"
+  body: "<gray>Creditor Bank: <aqua>%bank%</aqua> (owner: <white>%lender%</white>)\nYour available limit: <green><bold>%limit%</bold></green>\nTerms: <yellow>%days% days</yellow>, <yellow>%percent%%</yellow> interest (<white>1% per day</white>).</gray>"
+  input-label: "<yellow>Enter loan amount:</yellow>"
+  confirm-btn: "<green><bold>✔ Take Credit</bold></green>"
+  cancel-btn: "<red>✖ Cancel</red>"
 
 credit:
   limit-info:

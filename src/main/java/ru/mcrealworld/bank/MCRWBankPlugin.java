@@ -69,7 +69,7 @@ public class MCRWBankPlugin extends JavaPlugin {
         }
 
         startTasks();
-        getLogger().info("MCRW-Bank v1.1.0 enabled successfully!");
+        getLogger().info("MCRW-Bank v1.0.0 enabled successfully!");
     }
 
     @Override

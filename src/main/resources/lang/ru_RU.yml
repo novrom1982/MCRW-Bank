@@ -10,6 +10,7 @@ sign-display:
   climit: "<dark_purple>Кредитный лимит</dark_purple>"
   creditinfo: "<red>КредитИнфо</red>"
   default: "<dark_gray>Дефолт</dark_gray>"
+  credit-any-amount: "<dark_gray>Любая сумма</dark_gray>"
 
 general:
   no-permission: "<red>У вас недостаточно прав для этого действия.</red>"
@@ -46,6 +47,7 @@ signs:
   invalid-type: "<red>Неизвестный тип таблички. Доступно: <yellow>balance, deposit, withdraw, info, credit, climit, creditinfo, default</yellow>.</red>"
   missing-amount: "<red>Для этого типа таблички укажите сумму на 3-й строке!</red>"
   broken-sign-data: "<red>Ошибка данных таблички или банк не найден. Обратитесь к администрации.</red>"
+  credit-min-reserve: "<red>Для установки кредитной таблички на вашем счёте в банке <aqua>%bank%</aqua> должно быть не менее <yellow>%required%</yellow> (сейчас: <white>%current%</white>).</red>"
 
 account:
   balance:
@@ -88,6 +90,13 @@ credit-info-message:
   - "<gray>• Кредитная история единая на весь сервер: нельзя взять второй кредит в другом банке, пока не погашен текущий.</gray>"
   - "<red><bold>⚠ Внимание! Последствия просрочки:</bold></red>"
   - "<red>• После 10-го дня начисляется ежедневная пеня, а за должником выходят <dark_red>вооружённые коллекторы</dark_red> каждый час до полной оплаты долга!</red>"
+
+credit-dialog:
+  title: "<gold><bold>Оформление кредита — %bank%</bold></gold>"
+  body: "<gray>Банк-кредитор: <aqua>%bank%</aqua> (владелец: <white>%lender%</white>)\nВаш доступный лимит: <green><bold>%limit%</bold></green>\nУсловия: срок <yellow>%days% дн.</yellow>, переплата <yellow>%percent%%</yellow> (<white>1% в день</white>).</gray>"
+  input-label: "<yellow>Введите сумму кредита:</yellow>"
+  confirm-btn: "<green><bold>✔ Взять кредит</bold></green>"
+  cancel-btn: "<red>✖ Отмена</red>"
 
 credit:
   limit-info:
