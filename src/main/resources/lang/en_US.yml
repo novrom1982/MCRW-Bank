@@ -1,0 +1,127 @@
+prefix: "<dark_gray>[<dark_aqua><bold>Bank</bold></dark_aqua>]</dark_gray> "
+
+sign-display:
+  header: "<dark_aqua><bold>[Bank]</bold></dark_aqua>"
+  balance: "<black>Balance</black>"
+  deposit: "<dark_green>Deposit</dark_green>"
+  withdraw: "<dark_red>Withdraw</dark_red>"
+  info: "<dark_blue>Info</dark_blue>"
+  credit: "<gold>Credit</gold>"
+  climit: "<dark_purple>Credit Limit</dark_purple>"
+  creditinfo: "<red>CreditInfo</red>"
+  default: "<dark_gray>Default</dark_gray>"
+
+general:
+  no-permission: "<red>You do not have permission to do this.</red>"
+  no-sign-permission: "<red>Banking services are available starting from the <gold>Resident</gold> rank.</red>"
+  player-only: "<red>This command can only be executed by a player.</red>"
+  player-not-found: "<red>Player <yellow>%player%</yellow> not found or has no bank account.</red>"
+  invalid-amount: "<red>Please enter a valid positive amount.</red>"
+  reloaded: "<green>MCRW-Bank configuration and language files reloaded.</green>"
+  confirm-expired: "<red>Confirmation request has expired or is invalid.</red>"
+  action-cancelled: "<yellow>Action cancelled.</yellow>"
+
+signs:
+  created: "<green>Bank sign <aqua>%type%</aqua> has been created!</green>"
+  removed: "<yellow>Bank sign removed.</yellow>"
+  break-hint: "<red>Hold <yellow>Shift</yellow> while breaking a bank sign (requires <white>mcrwbank.signs.create</white>).</red>"
+  invalid-type: "<red>Unknown sign type. Available: <yellow>balance, deposit, withdraw, info, credit, climit, creditinfo, default</yellow>.</red>"
+  missing-amount: "<red>Please specify an amount on line 3 for this sign type!</red>"
+  broken-sign-data: "<red>Corrupted sign data. Please contact an administrator.</red>"
+
+account:
+  balance:
+    - "<dark_aqua><bold>=== Bank Account Status ===</bold></dark_aqua>"
+    - "<gray>• Bank Balance: <green>%balance%</green> <dark_gray>(limit: %max_balance%)</dark_gray></gray>"
+    - "<gray>• Cash on Hand: <yellow>%cash%</yellow></gray>"
+    - "<gray>• Interest Status: %interest_status%</gray>"
+  interest-active: "<green>active (+%percent%% per online hour)</green>"
+  interest-paused: "<gold>paused (balance above %threshold%)</gold>"
+  deposit-success: "<green>Deposited <yellow>%amount%</yellow> into your account. Current balance: <aqua>%balance%</aqua>.</green>"
+  withdraw-success: "<green>Withdrew <yellow>%amount%</yellow> from your account. Current balance: <aqua>%balance%</aqua>.</green>"
+  not-enough-cash: "<red>Not enough cash on hand! You have: <yellow>%cash%</yellow>.</red>"
+  not-enough-bank: "<red>Not enough funds in your bank account! You have: <yellow>%balance%</yellow>.</red>"
+  max-balance-reached: "<red>Maximum bank account balance reached (<yellow>%max_balance%</yellow>).</red>"
+  interest-received: "<aqua>Deposit interest credited: <green>+%amount%</green>. Balance: <yellow>%balance%</yellow>.</aqua>"
+
+default-reset:
+  already-empty: "<yellow>Your bank account is already empty (<white>0</white>).</yellow>"
+  blocked-active-credit: "<red>Cannot reset your account while you have an active credit! Repay it first (<yellow>/bank repay</yellow>).</red>"
+  confirm-prompt:
+    - "<dark_red><bold>⚠ WARNING! BANK ACCOUNT RESET ⚠</bold></dark_red>"
+    - "<gray>You are about to permanently reset your balance: <red>%balance%</red>.</gray>"
+    - "<gray>Confirm within <yellow>%seconds% sec.</yellow>:</gray>"
+    - "  <click:run_command:'/bank confirm %token%'><hover:show_text:'<red>Click to permanently reset your account</red>'><dark_red><bold>[✔ Yes, reset account]</bold></dark_red></hover></click>   <click:run_command:'/bank cancel %token%'><hover:show_text:'<green>Cancel action</green>'><green><bold>[✖ Cancel]</bold></green></hover></click>"
+  success: "<green>Your bank account has been reset to <white>0</white>.</green>"
+
+info-message:
+  - "<dark_aqua><bold>=== MC Real World Bank Information ===</bold></dark_aqua>"
+  - "<aqua>Banking services are available starting from the <gold>Resident</gold> rank.</aqua>"
+  - "<aqua>Deposit interest is credited while you are online: <green>0.5%</green> every <yellow>60 minutes</yellow> of playtime.</aqua>"
+  - "<gray>• Interest applies up to <yellow>5,000,000 ₽</yellow> (max account balance is <yellow>10,000,000 ₽</yellow>).</gray>"
+  - "<gray>• Use bank signs in cities, or <white>/bank deposit</white> and <white>/bank withdraw</white> for higher ranks.</gray>"
+
+credit-info-message:
+  - "<gold><bold>=== MC Real World Credit Terms ===</bold></gold>"
+  - "<yellow>• Credits are open to all players including newcomers (base limit <green>10,000 ₽</green>).</yellow>"
+  - "<yellow>• Term: <white>10 real days</white> at <white>10%</white> (<white>1%</white> per day). Early repayment (<white>/bank repay</white>) only charges interest for elapsed days!</yellow>"
+  - "<gray>• Your limit grows with server age, playtime, and repaid loans (check via <light_purple>Credit Limit</light_purple> sign).</gray>"
+  - "<red><bold>⚠ Warning! Overdue consequences:</bold></red>"
+  - "<red>• After day 10, daily penalties apply and <dark_red>armed debt collectors</dark_red> will hunt you down every hour until paid!</red>"
+credit:
+  limit-info:
+    - "<dark_purple><bold>=== Your Credit Limit ===</bold></dark_purple>"
+    - "<gray>• Available Credit Limit: <green>%limit%</green></gray>"
+    - "<gray>• Base: <white>%base%</white> | Age & Playtime: <aqua>+%stats_bonus%</aqua> | Credit History: <gold>+%history_bonus%</gold></gray>"
+    - "<gray>• Terms: <yellow>%days% days</yellow>, <yellow>%percent%%</yellow> interest (<white>1% per day</white>).</gray>"
+  already-active: "<red>You already have an active credit of <yellow>%total_due%</yellow>! Repay it with <white>/bank repay</white>.</red>"
+  exceeds-limit: "<red>Requested credit (<yellow>%amount%</yellow>) exceeds your limit (<green>%limit%</green>).</red>"
+  lender-no-funds: "<red>The owner of this bank (<yellow>%lender%</yellow>) currently lacks funds to issue <yellow>%amount%</yellow>.</red>"
+  cannot-borrow-from-self: "<red>You cannot take a loan from your own credit sign.</red>"
+  confirm-prompt:
+    - "<gold><bold>=== Credit Confirmation ===</bold></gold>"
+    - "<gray>• Lender: <aqua>%lender%</aqua></gray>"
+    - "<gray>• Principal Amount: <green>%principal%</green></gray>"
+    - "<gray>• Max Repayment in <white>%days% days</white> (+%percent%%): <yellow>%max_return%</yellow> <dark_gray>(less if repaid early)</dark_gray></gray>"
+    - "<gray>Confirm within <yellow>%seconds% sec.</yellow>:</gray>"
+    - "  <click:run_command:'/bank confirm %token%'><hover:show_text:'<green>Click to take the loan</green>'><green><bold>[✔ Take Credit]</bold></green></hover></click>   <click:run_command:'/bank cancel %token%'><hover:show_text:'<red>Cancel loan</red>'><red><bold>[✖ Cancel]</bold></red></hover></click>"
+  taken-success: "<green>Credit of <yellow>%principal%</yellow> issued! Repay with <white>/bank repay</white>. Due date: <aqua>%due_date%</aqua>.</green>"
+  lender-notify-issued: "<aqua>Player <yellow>%borrower%</yellow> took a <green>%principal%</green> loan from your credit sign (deducted from your bank account).</aqua>"
+  no-active-credit: "<yellow>You have no active credits.</yellow>"
+  status:
+    - "<gold><bold>=== Active Credit ===</bold></gold>"
+    - "<gray>• Lender: <aqua>%lender%</aqua> | Principal: <white>%principal%</white></gray>"
+    - "<gray>• Days Elapsed: <yellow>%days_elapsed%</yellow> / <white>%term_days%</white> | Status: %overdue_status%</gray>"
+    - "<gray>• Due Today: <green>%total_due%</green> <dark_gray>(paid: %paid%)</dark_gray></gray>"
+    - "<gray>• Repay command: <white>/bank repay [amount]</white></gray>"
+  status-ok: "<green>on schedule</green>"
+  status-overdue: "<dark_red><bold>OVERDUE (%overdue_days% days)</bold></dark_red>"
+  repay-partial: "<green>Paid <yellow>%paid_now%</yellow> towards your credit. Remaining due today: <gold>%remaining%</gold>.</green>"
+  repay-full: "<green><bold>Congratulations!</bold> Your credit is fully repaid (total paid <yellow>%total_paid%</yellow>).</green>"
+  lender-notify-repaid: "<aqua>Borrower <yellow>%borrower%</yellow> repaid <green>%amount%</green> — credited to your bank account!</aqua>"
+
+collectors:
+  warning:
+    - "<dark_red><bold>⚠ DEBT COLLECTION WARNING ⚠</bold></dark_red>"
+    - "<red>Your credit is overdue by <yellow>%overdue_days% days</yellow>! Current debt: <gold>%total_due%</gold>.</red>"
+    - "<red>You have <yellow><bold>%minutes% minutes</bold></yellow> to pay via <white>/bank repay</white>, or collectors (<gold>%wave_name%</gold>) will arrive!</red>"
+  wave-spawned: "<dark_red><bold>⚔ Collectors arrived!</bold> <red>Squad (<yellow>%wave_name%</yellow>) is hunting <white>%player%</white>! Pay your debt: <yellow>/bank repay</yellow>.</red>"
+  arrest-triggered: "<dark_red><bold>⚖ Debtor %player% has been arrested for unpaid credit!</bold></dark_red>"
+
+admin:
+  usage:
+    - "<dark_aqua><bold>=== MCRW-Bank Commands ===</bold></dark_aqua>"
+    - "<gray>• <white>/bank balance</white> — account balance & credit status</gray>"
+    - "<gray>• <white>/bank info</white> | <white>/bank creditinfo</white> — bank & credit rules</gray>"
+    - "<gray>• <white>/bank repay [amount]</white> — repay credit</gray>"
+    - "<gray>• <white>/bank deposit <amount|all></white> — deposit funds <dark_gray>(mcrwbank.commands.remote)</dark_gray></gray>"
+    - "<gray>• <white>/bank withdraw <amount|all></white> — withdraw funds <dark_gray>(mcrwbank.commands.remote)</dark_gray></gray>"
+    - "<gray>• <white>/bank set <player> <amount></white> — set player balance</gray>"
+    - "<gray>• <white>/bank forgive <player></white> — forgive active credit</gray>"
+    - "<gray>• <white>/bank collectors <player></white> — force collector wave</gray>"
+    - "<gray>• <white>/bank import</white> — import accounts from AccountsOld</gray>"
+    - "<gray>• <white>/bank reload</white> — reload plugin</gray>"
+  set-balance: "<green>Set <yellow>%player%</yellow>'s bank balance to <aqua>%balance%</aqua>.</green>"
+  forgive-success: "<green>Forgave active credit for <yellow>%player%</yellow>.</green>"
+  collectors-forced: "<yellow>Forced collector wave for debtor <white>%player%</white>.</yellow>"
+  import-result: "<green>AccountsOld import complete: imported — <yellow>%imported%</yellow>, skipped empty (0) — <white>%skipped%</white>, already existed — <gray>%existing%</gray>.</green>"
