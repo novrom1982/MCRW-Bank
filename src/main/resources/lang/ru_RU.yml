@@ -66,6 +66,7 @@ account:
   not-enough-bank: "<red>Недостаточно средств на счету в банке <aqua>%bank%</aqua>! У вас: <yellow>%balance%</yellow>.</red>"
   max-balance-reached: "<red>Достигнут максимальный лимит счёта в банке <aqua>%bank%</aqua> (<yellow>%max_balance%</yellow>).</red>"
   interest-received: "<aqua>Начислены проценты по вкладу в банке <yellow>%bank%</yellow>: <green>+%amount%</green>. Баланс: <white>%balance%</white>.</aqua>"
+  owner-profit-received: "<gold>Ваша прибыль от вкладов клиентов банка <aqua>%bank%</aqua> (<white>%clients% чел.</white>): <green>+%amount%</green>. Баланс: <white>%balance%</white>.</gold>"
 default-reset:
   already-empty: "<yellow>Ваш счёт в банке <aqua>%bank%</aqua> уже пуст (<white>0</white>).</yellow>"
   blocked-active-credit: "<red>Нельзя обнулить счёт при наличии непогашенного кредита! Сначала закройте долг (<yellow>/bank repay</yellow>).</red>"

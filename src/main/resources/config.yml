@@ -21,6 +21,7 @@ account:
   max-balance: 10000000.0
   interest-max-eligible-balance: 5000000.0
   interest-percent: 0.5
+  owner-profit-percent: 0.1
   interest-interval-minutes: 60
   delete-empty-account-files: true
 

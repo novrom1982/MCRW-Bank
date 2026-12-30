@@ -66,6 +66,7 @@ account:
   not-enough-bank: "<red>Not enough funds in bank <aqua>%bank%</aqua>! You have: <yellow>%balance%</yellow>.</red>"
   max-balance-reached: "<red>Maximum account limit reached in bank <aqua>%bank%</aqua> (<yellow>%max_balance%</yellow>).</red>"
   interest-received: "<aqua>Interest credited in bank <yellow>%bank%</yellow>: <green>+%amount%</green>. Balance: <white>%balance%</white>.</aqua>"
+  owner-profit-received: "<gold>Your profit from client deposits in <aqua>%bank%</aqua> (<white>%clients% players</white>): <green>+%amount%</green>. Balance: <white>%balance%</white>.</gold>"
 default-reset:
   already-empty: "<yellow>Your account in bank <aqua>%bank%</aqua> is already empty (<white>0</white>).</yellow>"
   blocked-active-credit: "<red>Cannot reset your account while you have an active credit! Repay it first (<yellow>/bank repay</yellow>).</red>"
